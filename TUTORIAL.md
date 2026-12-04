@@ -253,9 +253,25 @@ ollama list
 
 ## Part 4: Get the project
 
-### Step 4.1: Unzip the project
+### Step 4.1: Get the code
 
-Download `sf-knowledge-chatbot.zip` and unzip it into your **Documents** folder. Then open a terminal there:
+**Option A: clone from GitHub** (the code is already at https://github.com/dharanig977/sf-knowledge-chatbot):
+
+```bash
+# Windows (PowerShell)
+cd $HOME\Documents
+git clone https://github.com/dharanig977/sf-knowledge-chatbot.git
+cd sf-knowledge-chatbot
+
+# Mac
+cd ~/Documents
+git clone https://github.com/dharanig977/sf-knowledge-chatbot.git
+cd sf-knowledge-chatbot
+```
+
+If you clone, the repo is already connected to GitHub, so in Part 14 you can skip to Step 14.4.
+
+**Option B: from the zip.** Download `sf-knowledge-chatbot.zip` and unzip it into your **Documents** folder. Then open a terminal there:
 
 ```bash
 # Windows (PowerShell)
