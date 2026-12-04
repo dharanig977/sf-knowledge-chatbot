@@ -73,6 +73,7 @@ It uses **RAG (Retrieval-Augmented Generation)** with **LangChain** and the **op
 ## 🚀 Quick start (online)
 
 > New to all this? Follow **[TUTORIAL.md](TUTORIAL.md)**: every step explained, all in the browser.
+> Then learn each concept hands-on with **[LABS.md](LABS.md)**: 14 labs (APIs, cleansing, chunking, tokens, embeddings, pgvector, RAG, LangChain, LangGraph, parameters, providers, Docker) in Google Colab.
 
 1. Create a Groq API key, a Neon project (copy its connection string), and a Hugging Face **Docker** Space.
 2. In this GitHub repo: add the secret `HF_TOKEN` (HF write token) and the variable `HF_SPACE` (`your-hf-user/sf-knowledge-chatbot`), then run the **Deploy to Hugging Face Space** action.
@@ -118,6 +119,7 @@ sf-knowledge-chatbot/
 ├── .github/workflows/       # auto-deploy to Hugging Face on every push
 ├── docker-compose.yml       # optional local Postgres + pgvector
 ├── TUTORIAL.md              # step-by-step guide (online, free tiers)
+├── LABS.md                  # 14 hands-on labs, one per concept
 └── DEMO_SCRIPT.md           # 10-minute demo plan
 ```
 

@@ -513,3 +513,5 @@ You've built a production-shaped RAG system, deployed online for free. Next step
 6. **Production**: single sign-on, permissions per directory, saved chat history, automatic evaluation, deployment on SAP BTP with SAP AI Core.
 
 Now head to **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** to rehearse your demo. 🚀
+
+After the demo, learn every concept by doing it yourself in **[LABS.md](LABS.md)**.
