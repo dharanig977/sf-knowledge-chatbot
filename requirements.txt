@@ -4,12 +4,14 @@ uvicorn[standard]==0.55.0 # the program that actually runs FastAPI
 
 # --- LangChain: the "glue" for our RAG pipeline ---
 langchain-core==1.9.0             # prompts, retrievers, chat history, chains
-langchain-ollama==1.2.0           # lets LangChain talk to Ollama (Llama 3.1 + nomic-embed-text)
+langchain-groq==1.2.1             # Llama 3.1 hosted by Groq (free API, the online default)
+langchain-ollama==1.2.0           # optional: Llama 3.1 + nomic-embed-text on your own computer
+fastembed==0.9.1                  # runs the nomic embedding model inside the app (no key, free)
 langchain-text-splitters==1.2.0   # cuts long articles into small "chunks"
 
 # --- Databases ---
 hdbcli==2.30.32           # official SAP HANA Python driver (HANA Cloud)
-psycopg[binary]==3.3.9    # PostgreSQL driver (fallback database)
+psycopg[binary]==3.3.9    # PostgreSQL driver (Neon / Supabase / local Docker)
 pgvector==0.5.1           # helper for the pgvector extension in PostgreSQL
 
 # --- Small helpers ---
@@ -17,4 +19,4 @@ pydantic-settings==2.16.4 # reads settings from the .env file
 python-dotenv==1.2.4      # loads the .env file
 PyYAML==6.0.4             # reads the "front matter" header of each article
 Markdown==3.11.4          # turns article Markdown into HTML for the portal
-httpx==0.29.0             # used by check_setup.py to ping Ollama
+httpx==0.29.0             # used to ping Ollama when running locally

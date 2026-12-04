@@ -1,8 +1,20 @@
+---
+title: SF Knowledge Chatbot
+emoji: 🤖
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+short_description: RAG chatbot over internal knowledge base articles
+---
+
 # SF Knowledge Chatbot 🤖📚
 
 An AI assistant that answers employee questions from an organization's **internal knowledge base**, inside a mock **SAP SuccessFactors-style portal** called *SF Learning Hub*.
 
-It uses **RAG (Retrieval-Augmented Generation)** with **LangChain**, an **open-source LLM (Llama 3.1 8B)** running locally through **Ollama**, and stores the articles and their vectors in **SAP HANA Cloud's vector engine**, with **PostgreSQL + pgvector** as a switchable fallback.
+It uses **RAG (Retrieval-Augmented Generation)** with **LangChain** and the **open-source Llama 3.1 8B** model, and runs **fully online on free tiers**: Llama 3.1 on **Groq**, embeddings (**nomic-embed-text**) inside the app with **FastEmbed**, articles and vectors in **Neon Postgres + pgvector** (or **SAP HANA Cloud's vector engine** with one setting), hosted on **Hugging Face Spaces**. Nothing needs to be installed on your computer.
 
 > All company names, people and policies in this repo are **fictional** (the company is "Nimbus Peak Industries"). Nothing here is SAP's branding or any real organization's data.
 
@@ -19,62 +31,66 @@ It uses **RAG (Retrieval-Augmented Generation)** with **LangChain**, an **open-s
 - **Chat memory**: follow-up questions like *"what about after 8 years?"* just work
 - **Streaming**: the answer appears word by word, like ChatGPT
 - **Switchable database**: `VECTOR_DB=hana` or `VECTOR_DB=postgres` in `.env`
-- **100% local AI**: no data leaves your machine; no API keys, no cost
+- **Free and online**: Groq, Neon and Hugging Face free tiers, no credit card
+- **Local option**: the same code runs offline with Ollama + Docker ([docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md))
+- **Auto-load**: on first start the app fills an empty database with the 50 articles by itself
 
 ## 🏗️ Architecture
 
 ```
- Browser (web/)                FastAPI (app/main.py)                Ollama (local)
- ┌──────────────┐  question   ┌─────────────────────────┐  embed   ┌──────────────────┐
- │ SF Learning  │ ──────────► │ RAG chain (app/rag.py)  │ ───────► │ nomic-embed-text │
- │ Hub portal + │             │ 1. rewrite follow-up    │          └──────────────────┘
- │ chat widget  │ ◄────────── │ 2. retrieve top chunks  │  prompt  ┌──────────────────┐
- └──────────────┘  answer +   │ 3. prompt + generate    │ ───────► │ Llama 3.1 8B     │
-                   sources    └───────────┬─────────────┘          └──────────────────┘
-                                          │ similarity search
-                              ┌───────────▼─────────────┐
-                              │ SAP HANA Cloud          │  KB_ARTICLES (NCLOB body + metadata)
-                              │   or PostgreSQL+pgvector│  KB_CHUNKS   (text + REAL_VECTOR(768))
-                              └─────────────────────────┘
+ GitHub ──(GitHub Action on push)──► Hugging Face Space (Docker, free CPU)
+                                      ┌───────────────────────────────────────┐
+ Browser (web/) ── question ────────► │ FastAPI (app/main.py)                 │
+   SF Learning Hub portal             │ RAG chain (app/rag.py)                │
+   + chat widget  ◄── answer+sources  │  1. rewrite follow-up   ─────────────┼──► Groq API: Llama 3.1 8B
+                                      │  2. embed question (FastEmbed, local) │
+                                      │  3. retrieve top chunks ─────────────┼──► Neon Postgres + pgvector
+                                      │  4. prompt + generate   ─────────────┼──► Groq API     (or SAP HANA Cloud)
+                                      └───────────────────────────────────────┘
 ```
 
-| Layer | Technology | Where |
+| Layer | Default (online, free) | Switch to | Where |
+|---|---|---|---|
+| LLM (writes answers) | Llama 3.1 8B on **Groq** | Ollama (local) | `app/rag.py` → `get_llm()` |
+| Embeddings (text → 768 numbers) | nomic-embed-text v1.5 via **FastEmbed**, inside the app | Ollama (local) | `app/embeddings.py`, `get_embeddings()` |
+| RAG orchestration | **LangChain** (retriever, prompts, LCEL chains, memory) | | `app/rag.py` |
+| Vector DB | **Neon** Postgres + pgvector | **SAP HANA Cloud** (`REAL_VECTOR`, `COSINE_SIMILARITY`, `NCLOB`), Supabase, local Docker | `app/db/` |
+| Backend API | **FastAPI** + Uvicorn | | `app/main.py` |
+| Hosting | **Hugging Face Spaces** (Docker) | any Docker host, or your laptop | `Dockerfile` |
+| Deploy | **GitHub Actions** → HF Space | | `.github/workflows/` |
+| Knowledge base | 50 Markdown articles with YAML front matter | | `knowledge_base/` |
+
+## 🆓 Free accounts needed
+
+| Service | What it does here | Sign up |
 |---|---|---|
-| LLM (writes answers) | Llama 3.1 8B via Ollama | `app/rag.py` → `get_llm()` |
-| Embeddings (text → 768 numbers) | nomic-embed-text via Ollama | `app/rag.py` → `get_embeddings()` |
-| RAG orchestration | LangChain (retriever, prompts, LCEL chains, chat memory) | `app/rag.py` |
-| Vector DB (main) | SAP HANA Cloud: `REAL_VECTOR`, `COSINE_SIMILARITY`, `NCLOB` | `app/db/hana_store.py` |
-| Vector DB (fallback) | PostgreSQL 16 + pgvector (Docker) | `app/db/postgres_store.py`, `docker-compose.yml` |
-| Backend API | FastAPI + Uvicorn | `app/main.py` |
-| Frontend | Plain HTML/CSS/JS | `web/` |
-| Knowledge base | 50 Markdown articles with YAML front matter | `knowledge_base/` |
-| Loader | Split, embed, store | `scripts/ingest.py` |
+| GitHub | Stores the code; pushes trigger deploys | https://github.com |
+| Groq | Runs Llama 3.1 (free API key, no card) | https://console.groq.com |
+| Neon | Postgres + pgvector database | https://neon.tech |
+| Hugging Face | Hosts the web app (Spaces) | https://huggingface.co |
+| SAP BTP trial *(optional)* | SAP HANA Cloud database | https://account.hanatrial.ondemand.com |
 
-## 🚀 Quick start
+## 🚀 Quick start (online)
 
-> New to all this? Follow **[TUTORIAL.md](TUTORIAL.md)**. It explains every step, with Windows and Mac commands and expected output.
+> New to all this? Follow **[TUTORIAL.md](TUTORIAL.md)**: every step explained, all in the browser.
+
+1. Create a Groq API key, a Neon project (copy its connection string), and a Hugging Face **Docker** Space.
+2. In this GitHub repo: add the secret `HF_TOKEN` (HF write token) and the variable `HF_SPACE` (`your-hf-user/sf-knowledge-chatbot`), then run the **Deploy to Hugging Face Space** action.
+3. In the Space settings: add the secrets `GROQ_API_KEY` and `DATABASE_URL`.
+4. Restart the Space. On first start it loads the 50 articles into Neon, then serves the portal at `https://your-hf-user-sf-knowledge-chatbot.hf.space`.
+
+All settings are listed in [`.env.example`](.env.example).
+
+### Run locally instead
 
 ```bash
-# 1. Models
-ollama pull llama3.1:8b
-ollama pull nomic-embed-text
-
-# 2. Python environment
-python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-# 3. Settings
-cp .env.example .env                 # Windows: copy .env.example .env
-
-# 4. Database (Postgres fallback; for HANA see docs/HANA_SETUP.md)
-docker compose up -d
-
-# 5. Check, load, run
-python -m scripts.check_setup
-python -m scripts.ingest
-uvicorn app.main:app --reload        # open http://localhost:8000
+cp .env.example .env        # fill in GROQ_API_KEY and DATABASE_URL (or switch to Ollama/Docker)
+uvicorn app.main:app --reload   # http://localhost:8000
 ```
+
+Fully offline with Ollama + Docker: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).
 
 ## 📁 Project structure
 
@@ -83,7 +99,8 @@ sf-knowledge-chatbot/
 ├── app/
 │   ├── config.py            # all settings, read from .env
 │   ├── knowledge.py         # 10 directories + Markdown article loader
-│   ├── rag.py               # the RAG chatbot (LangChain + Ollama)
+│   ├── rag.py               # the RAG chatbot (LangChain + Groq/Ollama)
+│   ├── embeddings.py        # FastEmbed wrapper (embeddings inside the app)
 │   ├── main.py              # FastAPI backend (REST API + serves the UI)
 │   └── db/
 │       ├── base.py          # the VectorStore "contract"
@@ -96,9 +113,11 @@ sf-knowledge-chatbot/
 │   └── ask.py               # chat from the terminal
 ├── web/                     # portal UI (index.html, styles.css, app.js)
 ├── tests/                   # offline tests (pytest)
-├── docs/                    # HANA setup, glossary, diagram
-├── docker-compose.yml       # local Postgres + pgvector
-├── TUTORIAL.md              # step-by-step learning guide
+├── docs/                    # HANA setup, local setup, glossary, diagram
+├── Dockerfile               # how Hugging Face Spaces builds and runs the app
+├── .github/workflows/       # auto-deploy to Hugging Face on every push
+├── docker-compose.yml       # optional local Postgres + pgvector
+├── TUTORIAL.md              # step-by-step guide (online, free tiers)
 └── DEMO_SCRIPT.md           # 10-minute demo plan
 ```
 
@@ -106,7 +125,7 @@ sf-knowledge-chatbot/
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/health` | DB row counts, Ollama models |
+| GET | `/api/health` | which LLM, embedding model and DB are used; row counts |
 | GET | `/api/directories` | 10 directories with article counts |
 | GET | `/api/articles?directory=Payroll` | article list |
 | GET | `/api/articles/KB-PAY-001` | one article (HTML) |
@@ -114,7 +133,7 @@ sf-knowledge-chatbot/
 | POST | `/api/chat/stream` | same, streamed as NDJSON |
 | POST | `/api/chat/reset` | clear chat memory |
 
-Interactive docs: http://localhost:8000/docs
+Interactive docs: `/docs` on your Space URL (or http://localhost:8000/docs)
 
 ## 🛣️ Roadmap
 
@@ -124,7 +143,8 @@ This demo uses **RAG without fine-tuning**: the model reads the right articles a
 2. **Re-ranking**: retrieve 20 chunks, then let a cross-encoder model (for example `bge-reranker`) pick the best 4. Higher accuracy for little cost.
 3. **Agentic RAG with LangGraph**: an agent that decides *how* to answer: search again with a better query, look up live employee data (leave balance from SuccessFactors APIs), or open an HR ticket.
 4. **Fine-tuning (LoRA)**: teach the model the company's tone and terminology. Use it *with* RAG, not instead of it: fine-tuning teaches style, RAG supplies facts.
-5. **Production hardening**: SSO login, role-based access per directory, persistent chat memory (HANA table or Redis), evaluation set with RAGAS, monitoring with LangSmith or Langfuse, deployment on SAP BTP (Cloud Foundry or Kyma) with SAP AI Core / Generative AI Hub.
+5. **Managed enterprise LLMs**: swap Groq for Amazon Bedrock, Azure OpenAI or SAP Generative AI Hub (one change in `get_llm()`), for enterprise SLAs and data agreements.
+6. **Production hardening**: SSO login, role-based access per directory, persistent chat memory (HANA table or Redis), evaluation set with RAGAS, monitoring with LangSmith or Langfuse, deployment on SAP BTP (Cloud Foundry or Kyma) with SAP AI Core / Generative AI Hub.
 
 ## 🧪 Tests
 

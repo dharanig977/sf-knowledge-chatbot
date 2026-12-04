@@ -3,9 +3,11 @@ postgres_store.py - PostgreSQL + pgvector implementation (the FALLBACK).
 
 WHAT:  pgvector is a free extension that adds a `vector` column type and
        the `<=>` operator (cosine distance) to PostgreSQL.
-WHY:   If your SAP HANA Cloud trial is not ready, you can still demo the
-       exact same app locally. Start it with:  docker compose up -d
-WHERE: Used when VECTOR_DB=postgres in .env.
+WHY:   A free, always-on cloud database (Neon or Supabase both include
+       pgvector), so the demo works even if your SAP HANA Cloud trial is
+       stopped or not ready. Also works with local Docker (docker compose up -d).
+WHERE: Used when VECTOR_DB=postgres. Set DATABASE_URL to your Neon/Supabase
+       connection string (or the PG_* values for local Docker).
 """
 from typing import Optional
 
@@ -22,15 +24,16 @@ class PostgresStore(VectorStore):
     name = "postgres"
 
     def __init__(self) -> None:
-        self.conn = psycopg.connect(
-            host=settings.pg_host,
-            port=settings.pg_port,
-            user=settings.pg_user,
-            password=settings.pg_password,
-            dbname=settings.pg_database,
-            autocommit=True,
-            row_factory=dict_row,
-        )
+        common = {"autocommit": True, "row_factory": dict_row}
+        if settings.database_url:
+            # Cloud: Neon / Supabase give you one connection string (with sslmode=require)
+            self.conn = psycopg.connect(settings.database_url, **common)
+        else:
+            # Local Docker: separate values that match docker-compose.yml
+            self.conn = psycopg.connect(
+                host=settings.pg_host, port=settings.pg_port, user=settings.pg_user,
+                password=settings.pg_password, dbname=settings.pg_database, **common,
+            )
         # The extension must exist before register_vector can find the type.
         self.conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
         register_vector(self.conn)

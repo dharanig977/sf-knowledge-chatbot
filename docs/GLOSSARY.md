@@ -7,7 +7,15 @@
 | **Parameters** | The numbers inside a model that store what it learned. "8B" = 8 billion | `llama3.1:8b` |
 | **Weights** | Another word for the parameters; the file you download | `ollama pull` |
 | **Quantization** | Compressing a model's numbers so it fits in less memory | Ollama models are quantized to ~4 bits |
-| **Ollama** | An app that downloads and runs models on your own computer | Runs both models at `localhost:11434` |
+| **Ollama** | An app that downloads and runs models on your own computer | Optional local mode (docs/LOCAL_SETUP.md) |
+| **Groq** | A cloud service that runs open-source LLMs very fast, with a free API | Runs Llama 3.1 for the online app (`ChatGroq`) |
+| **API key** | A password for programs, sent with each request | `GROQ_API_KEY` |
+| **FastEmbed** | A small library that runs embedding models inside our Python app | `app/embeddings.py` |
+| **Neon** | A free, serverless cloud PostgreSQL database with pgvector | `DATABASE_URL` |
+| **Connection string** | One line with everything needed to reach a database | `postgresql://...?sslmode=require` |
+| **Hugging Face Spaces** | Free hosting for AI apps | Runs the web app online |
+| **GitHub Actions** | Automations that run on GitHub when you push code | Deploys the repo to the Space |
+| **Secret (Space / GitHub)** | A hidden setting, like a password, that apps can read but people can't see after saving | `GROQ_API_KEY`, `DATABASE_URL`, `HF_TOKEN` |
 | **Prompt** | The text you send to an LLM: instructions + context + question | `ANSWER_PROMPT` in `app/rag.py` |
 | **System prompt** | The rules part of a prompt, which the model treats as instructions | The "RULES" block |
 | **Token** | A piece of a word (about 3/4 of a word). Models read and write tokens | Streaming sends tokens to the browser |

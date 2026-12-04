@@ -35,21 +35,16 @@ def split_article(article: dict) -> list[str]:
     return [f"{article['title']} ({article['directory']})\n{c.page_content}" for c in chunks]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Load knowledge base articles into the vector DB")
-    parser.add_argument("--keep", action="store_true", help="don't drop existing tables first")
-    args = parser.parse_args()
-
+def ingest_all(store, reset: bool = True, log=print) -> dict:
+    """Load every article into `store`. Used by this script AND by the web app on
+    start-up (AUTO_INGEST), so the online version fills an empty database by itself."""
     started = time.time()
     articles = load_articles()
-    print(f"📚 Found {len(articles)} articles in {settings.kb_dir}")
-
-    store = get_store()
-    print(f"🗄️  Using database: {store.name}")
-    store.create_schema(reset=not args.keep)
+    log(f"📚 Found {len(articles)} articles in {settings.kb_dir}")
+    log(f"🗄️  Using database: {store.name}")
+    store.create_schema(reset=reset)
 
     embeddings = get_embeddings()
-    total_chunks = 0
     for i, a in enumerate(articles, start=1):
         pieces = split_article(a)
         vectors = embeddings.embed_documents([DOC_PREFIX + p for p in pieces])
@@ -59,10 +54,19 @@ def main() -> None:
              "directory": a["directory"], "title": a["title"], "content": text, "embedding": vec}
             for n, (text, vec) in enumerate(zip(pieces, vectors))
         ])
-        total_chunks += len(pieces)
-        print(f"  [{i:2}/{len(articles)}] {a['id']:<11} {len(pieces)} chunks  {a['title']}")
+        log(f"  [{i:2}/{len(articles)}] {a['id']:<11} {len(pieces)} chunks  {a['title']}")
 
-    print(f"\n✅ Done: {store.stats()}  in {time.time() - started:.0f}s")
+    stats = store.stats()
+    log(f"\n✅ Done: {stats}  in {time.time() - started:.0f}s")
+    return stats
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Load knowledge base articles into the vector DB")
+    parser.add_argument("--keep", action="store_true", help="don't drop existing tables first")
+    args = parser.parse_args()
+    store = get_store()
+    ingest_all(store, reset=not args.keep)
     store.close()
 
 

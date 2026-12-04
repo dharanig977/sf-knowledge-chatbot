@@ -6,17 +6,13 @@ A rehearsed plan for presenting the SF Knowledge Chatbot. Practice it at least t
 
 ## ⏰ 30 minutes before the demo
 
-- [ ] Plug in your laptop (LLMs drain batteries) and close heavy apps (Teams video, many browser tabs).
-- [ ] Start **Ollama** and **Docker Desktop** (or start your **HANA Cloud instance**: trial instances stop every night!).
-- [ ] Open a terminal in the project folder and activate the venv:
-      🪟 `.venv\Scripts\Activate.ps1`   🍎 `source .venv/bin/activate`
-- [ ] `docker compose up -d` (if using Postgres)
-- [ ] `python -m scripts.check_setup` → all ✅
-- [ ] `uvicorn app.main:app` (no `--reload` during the demo)
-- [ ] **Warm up the model** so the first answer isn't slow:
-      `python -m scripts.ask -q "When is payday?"`
-- [ ] Open http://localhost:8000 and http://localhost:8000/docs in two browser tabs. Zoom the browser to 125% so the audience can read.
-- [ ] Open `app/rag.py` (scrolled to `ANSWER_PROMPT`) and `app/db/hana_store.py` in VS Code, in case someone asks to see code.
+- [ ] Open your Space URL (`https://<your-hf-username>-sf-knowledge-chatbot.hf.space`). If it says **Sleeping**, it wakes in 1 to 2 minutes. Free Spaces sleep after about 48 hours without visitors.
+- [ ] Open `/api/health` on the same URL and check it shows `"articles": 50` and `"chunks": 535`.
+- [ ] **Warm up**: ask one question in the chat (*"When is payday?"*). This also wakes the Neon database.
+- [ ] If you'll show HANA: start your **HANA Cloud instance** in HANA Cloud Central (trial instances stop every night).
+- [ ] Open three browser tabs: the portal, `/docs`, and the **Groq Playground** (https://console.groq.com/playground) with `llama-3.1-8b-instant` selected. Zoom the browser to 125% so the audience can read.
+- [ ] Optional tabs: the GitHub repo (to show code), the Neon **SQL Editor** (to show the tables).
+- [ ] Have a mobile hotspot ready in case the venue Wi-Fi fails. Everything is online.
 
 ---
 
@@ -26,15 +22,13 @@ A rehearsed plan for presenting the SF Knowledge Chatbot. Practice it at least t
 
 > "Employees spend a lot of time searching portals for HR and policy answers, or they raise tickets for questions that are already documented. General AI chatbots can't help, because they've never seen our internal policies, and they confidently make things up."
 
-**Show it:** in a terminal, run
-```bash
-ollama run llama3.1:8b "How many vacation days do Nimbus Peak employees get?"
-```
+**Show it:** in the Groq Playground tab, ask `llama-3.1-8b-instant`:
+`How many vacation days do Nimbus Peak employees get?`
 > "This is the raw model. It doesn't know, so it guesses."
 
 ### 2. The portal (1 minute)
 
-Open **http://localhost:8000**.
+Open the **portal tab** (your Space URL).
 
 > "This is a mock SuccessFactors-style learning portal for a fictional company. It has 50 knowledge base articles in 10 directories: HR Policies, Payroll, Benefits and so on."
 
@@ -60,22 +54,23 @@ Backup questions if you have time: `Can I accept concert tickets from a supplier
 Show the flow diagram (`docs/flow.svg`, or the architecture in README.md).
 
 > "This is called **RAG: Retrieval-Augmented Generation**. We don't retrain the model. When a question comes in:
-> 1. **Retrieve**: we turn the question into a vector of 768 numbers with an embedding model, and SAP HANA Cloud's vector engine finds the 4 most similar article chunks using cosine similarity.
+> 1. **Retrieve**: we turn the question into a vector of 768 numbers with an embedding model, and the vector database (Postgres with pgvector on Neon today, or SAP HANA Cloud's vector engine) finds the 4 most similar article chunks using cosine similarity.
 > 2. **Augment**: we put those chunks into the prompt, with strict rules: answer only from this context, and cite the article.
-> 3. **Generate**: Llama 3.1, an open-source model running locally through Ollama, writes the answer."
+> 3. **Generate**: Llama 3.1, an open-source model served by Groq, writes the answer."
 
 Key points to say:
-- **Private**: the model runs on this laptop; no company data goes to an external AI service.
+- **Open-source and portable**: it's the open Llama 3.1 model. Today Groq runs it for free; the same code runs it fully offline with Ollama, or on Amazon Bedrock or SAP Generative AI Hub in production.
+- **Free to run**: Groq, Neon and Hugging Face free tiers; no credit card.
 - **Always current**: update an article, re-run ingest, and the bot knows within a minute. No retraining.
 - **Trustworthy**: every answer has clickable sources.
-- **SAP-native storage**: articles in an `NCLOB` column, vectors in a `REAL_VECTOR(768)` column, searched with `COSINE_SIMILARITY`. Postgres + pgvector is a drop-in fallback, switched with one line in `.env`.
+- **SAP-native option**: on SAP HANA Cloud, articles sit in an `NCLOB` column and vectors in a `REAL_VECTOR(768)` column, searched with `COSINE_SIMILARITY`. Switching between Neon and HANA is one setting (`VECTOR_DB`).
 - **LangChain** glues it together: retriever, prompt templates, chains and chat memory.
 
-Optional: show `ANSWER_PROMPT` in `app/rag.py`, or the `search()` SQL in `app/db/hana_store.py`.
+Optional: show `ANSWER_PROMPT` in `app/rag.py` on GitHub, the `search()` SQL in `app/db/hana_store.py`, or run the similarity query from TUTORIAL Part 8 in Neon's SQL Editor.
 
 ### 5. Roadmap and close (1 minute)
 
-> "Next steps: **hybrid search** (vectors plus keywords), **re-ranking** for higher accuracy, an **agentic version with LangGraph** that can call SuccessFactors APIs (like checking *your* leave balance), and **fine-tuning** for company tone, used together with RAG, not instead of it."
+> "Next steps: **hybrid search** (vectors plus keywords), **re-ranking** for higher accuracy, an **agentic version with LangGraph** that can call SuccessFactors APIs (like checking *your* leave balance), **fine-tuning** for company tone (used together with RAG, not instead of it), and moving the LLM to an enterprise service like **Amazon Bedrock** or **SAP Generative AI Hub**."
 
 > "The code is on GitHub as `sf-knowledge-chatbot`. Questions?"
 
@@ -85,16 +80,17 @@ Optional: show `ANSWER_PROMPT` in `app/rag.py`, or the `search()` SQL in `app/db
 
 | Problem during demo | What to do |
 |---|---|
-| Answer is slow | Say: "It's running entirely on this laptop's CPU. On a server GPU this takes about a second." Keep talking about the architecture while it streams |
-| HANA connection fails | Stop uvicorn, set `VECTOR_DB=postgres` in `.env`, start uvicorn again. (Ingest into Postgres the day before so it's ready!) Say: "This is exactly why the database is switchable" |
-| Ollama crashed | Restart the Ollama app, then repeat the question |
-| Portal won't load | Use the terminal: `python -m scripts.ask` works without the web UI |
+| Space is sleeping or restarting | Keep talking through the architecture slide; it wakes in 1 to 2 minutes |
+| Answer says rate limit (429) | Groq's free tier allows about 30 questions per minute. Wait a few seconds and ask again |
+| HANA connection fails | In the Space settings set `VECTOR_DB=postgres` (Neon is always on). Say: "This is exactly why the database is switchable" |
+| Internet fails | Switch to your phone's hotspot |
 | Model gives a weird answer | Click the source citation and show the article: "This is why we always show sources" |
 
 ## ❓ Likely audience questions
 
-- **"Why not just use ChatGPT?"** Data privacy (policies and employee data stay in-house), no per-question cost, and we control the model.
+- **"Why not just use ChatGPT?"** It's an open-source model we can run anywhere, including fully inside our own network (Ollama) for data privacy. There's no lock-in and no per-question cost on the free tier, and answers are grounded in our own articles with citations.
 - **"Why not fine-tune?"** Fine-tuning is expensive, must be redone for every policy change, and still hallucinates. RAG gives current facts with citations. Fine-tuning is on the roadmap for tone, combined with RAG.
 - **"How accurate is it?"** It's as good as the articles and the retrieval. Next step is an evaluation set of real questions with expected answers, measured automatically (RAGAS).
 - **"Can it handle permissions?"** Not yet in the demo. In production, each chunk would carry access metadata and the search would filter by the user's role, the same way the directory filter works today.
-- **"Does it scale?"** HANA Cloud's vector engine handles millions of vectors, and Ollama can be replaced by a GPU server or SAP Generative AI Hub without changing the RAG code.
+- **"Does it scale?"** HANA Cloud's vector engine and Postgres + pgvector handle millions of vectors, and Groq can be replaced by Amazon Bedrock, a GPU server or SAP Generative AI Hub without changing the RAG code.
+- **"Is company data sent to Groq?"** The question and the retrieved article chunks are, to generate the answer. For confidential data, run the same code with Ollama on internal servers, or use an enterprise service with a data processing agreement.

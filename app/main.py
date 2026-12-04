@@ -1,7 +1,8 @@
 """
 main.py - the FastAPI backend (the web server).
 
-Start it with:   uvicorn app.main:app --reload
+Online:  Hugging Face Spaces runs it for you (see Dockerfile).
+Local:   uvicorn app.main:app --reload
 Then open:       http://localhost:8000          (the portal)
                  http://localhost:8000/docs     (auto-generated API docs)
 
@@ -37,8 +38,16 @@ state: dict = {}
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Runs once at start-up: connect to the DB and build the chatbot.
-    state["bot"] = KnowledgeChatbot()
-    print(f"✅ Connected to {state['bot'].store.name}: {state['bot'].store.stats()}")
+    bot_ = KnowledgeChatbot()
+    store = bot_.store
+    store.create_schema(reset=False)
+    if settings.auto_ingest and store.stats()["articles"] == 0:
+        # First start on an empty cloud database: load the 50 articles automatically.
+        print("📥 Database is empty, loading the knowledge base (AUTO_INGEST=true)...")
+        from scripts.ingest import ingest_all
+        ingest_all(store, reset=False)
+    state["bot"] = bot_
+    print(f"✅ Connected to {store.name}: {store.stats()}")
     yield
     state["bot"].store.close()
 
@@ -68,14 +77,17 @@ def check_directory(directory: Optional[str]) -> Optional[str]:
 
 @app.get("/api/health")
 def health():
-    info = {"vector_db": settings.vector_db, "llm": settings.llm_model,
-            "embedding_model": settings.embedding_model}
-    info["db"] = bot().store.stats()
-    try:
-        tags = httpx.get(f"{settings.ollama_base_url}/api/tags", timeout=3).json()
-        info["ollama_models"] = [m["name"] for m in tags.get("models", [])]
-    except Exception as exc:  # Ollama not running
-        info["ollama_error"] = str(exc)
+    llm = settings.groq_model if settings.llm_provider == "groq" else settings.llm_model
+    emb = settings.fastembed_model if settings.embedding_provider == "fastembed" else settings.embedding_model
+    info = {"vector_db": settings.vector_db, "llm_provider": settings.llm_provider, "llm": llm,
+            "embedding_provider": settings.embedding_provider, "embedding_model": emb,
+            "db": bot().store.stats()}
+    if settings.llm_provider == "ollama":
+        try:
+            tags = httpx.get(f"{settings.ollama_base_url}/api/tags", timeout=3).json()
+            info["ollama_models"] = [m["name"] for m in tags.get("models", [])]
+        except Exception as exc:  # Ollama not running
+            info["ollama_error"] = str(exc)
     return info
 
 

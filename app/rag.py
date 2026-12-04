@@ -12,8 +12,8 @@ We never change (fine-tune) the model. We just give it the right pages to
 read at question time - like an open-book exam.
 
 LangChain pieces used here:
-  * OllamaEmbeddings   - calls nomic-embed-text to make vectors
-  * ChatOllama         - calls Llama 3.1 8B to write text
+  * ChatGroq / ChatOllama  - Llama 3.1 writes the text (Groq cloud or your own computer)
+  * FastEmbed / OllamaEmbeddings - nomic-embed-text makes the vectors
   * BaseRetriever      - our own retriever that searches HANA or Postgres
   * ChatPromptTemplate - fill-in-the-blanks prompts
   * HumanMessage / AIMessage - the chat memory (a list of past messages per user session)
@@ -30,7 +30,6 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.retrievers import BaseRetriever
-from langchain_ollama import ChatOllama, OllamaEmbeddings
 
 from app.config import settings
 from app.db import get_store
@@ -41,17 +40,47 @@ DOC_PREFIX = "search_document: "
 QUERY_PREFIX = "search_query: "
 
 
-def get_embeddings() -> OllamaEmbeddings:
-    return OllamaEmbeddings(model=settings.embedding_model, base_url=settings.ollama_base_url)
+_embeddings_cache: dict[str, Embeddings] = {}
 
 
-def get_llm() -> ChatOllama:
-    return ChatOllama(
-        model=settings.llm_model,
-        base_url=settings.ollama_base_url,
-        temperature=settings.llm_temperature,
-        num_ctx=8192,  # how many tokens (word pieces) the model can "see" at once
-    )
+def get_embeddings() -> Embeddings:
+    """The model that turns text into 768 numbers. Loaded once, then reused."""
+    provider = settings.embedding_provider.lower()
+    if provider not in _embeddings_cache:
+        if provider == "fastembed":
+            from app.embeddings import FastEmbedEmbeddings
+            _embeddings_cache[provider] = FastEmbedEmbeddings(settings.fastembed_model)
+        elif provider == "ollama":
+            from langchain_ollama import OllamaEmbeddings
+            _embeddings_cache[provider] = OllamaEmbeddings(
+                model=settings.embedding_model, base_url=settings.ollama_base_url)
+        else:
+            raise ValueError("EMBEDDING_PROVIDER must be 'fastembed' or 'ollama'")
+    return _embeddings_cache[provider]
+
+
+def get_llm():
+    """The LLM that writes answers: Llama 3.1 on Groq (cloud) or Ollama (local)."""
+    provider = settings.llm_provider.lower()
+    if provider == "groq":
+        from langchain_groq import ChatGroq
+        if not settings.groq_api_key:
+            raise RuntimeError("GROQ_API_KEY is empty. Create a free key at https://console.groq.com/keys")
+        return ChatGroq(
+            model=settings.groq_model,
+            api_key=settings.groq_api_key,
+            temperature=settings.llm_temperature,
+            max_tokens=800,  # longest answer allowed (keeps us inside the free-tier limits)
+        )
+    if provider == "ollama":
+        from langchain_ollama import ChatOllama
+        return ChatOllama(
+            model=settings.llm_model,
+            base_url=settings.ollama_base_url,
+            temperature=settings.llm_temperature,
+            num_ctx=8192,  # how many tokens (word pieces) the model can "see" at once
+        )
+    raise ValueError("LLM_PROVIDER must be 'groq' or 'ollama'")
 
 
 # --------------------------------------------------------------------------- #
@@ -61,7 +90,7 @@ class KnowledgeBaseRetriever(BaseRetriever):
     """Searches KB_CHUNKS in HANA or Postgres. Optionally only one directory."""
 
     store: VectorStore
-    embeddings: Embeddings   # any LangChain embeddings model (we use OllamaEmbeddings)
+    embeddings: Embeddings   # any LangChain embeddings model (FastEmbed or Ollama)
     k: int = 4
     min_score: float = 0.40
     directory: Optional[str] = None
