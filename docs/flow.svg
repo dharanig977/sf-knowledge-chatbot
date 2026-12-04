@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="960" height="300" fill="#f5f6f7"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0a6ed1"/></marker></defs>
+  <g font-size="14" text-anchor="middle">
+    <rect x="20" y="110" width="150" height="80" rx="10" fill="#1d2d3e"/><text x="95" y="145" fill="#fff" font-weight="600">Employee asks</text><text x="95" y="167" fill="#cfe3f7" font-size="12">"When is payday?"</text>
+    <rect x="215" y="110" width="150" height="80" rx="10" fill="#fff" stroke="#0a6ed1" stroke-width="2"/><text x="290" y="145" font-weight="600">1. Embed</text><text x="290" y="167" font-size="12" fill="#556b82">nomic-embed-text</text>
+    <rect x="410" y="110" width="150" height="80" rx="10" fill="#fff" stroke="#0a6ed1" stroke-width="2"/><text x="485" y="145" font-weight="600">2. Retrieve</text><text x="485" y="167" font-size="12" fill="#556b82">top 4 similar chunks</text>
+    <rect x="605" y="110" width="150" height="80" rx="10" fill="#fff" stroke="#0a6ed1" stroke-width="2"/><text x="680" y="145" font-weight="600">3. Generate</text><text x="680" y="167" font-size="12" fill="#556b82">Llama 3.1 8B</text>
+    <rect x="800" y="110" width="140" height="80" rx="10" fill="#0a6ed1"/><text x="870" y="145" fill="#fff" font-weight="600">Answer</text><text x="870" y="167" fill="#e5f0fa" font-size="12">+ [KB-PAY-001]</text>
+    <rect x="390" y="225" width="190" height="60" rx="10" fill="#e5f0fa" stroke="#0854a0"/><text x="485" y="250" font-weight="600">SAP HANA Cloud</text><text x="485" y="270" font-size="12" fill="#556b82">or Postgres + pgvector</text>
+    <rect x="390" y="15" width="190" height="60" rx="10" fill="#fff8e1" stroke="#e0a800"/><text x="485" y="40" font-weight="600">Chat memory</text><text x="485" y="60" font-size="12" fill="#556b82">rewrites follow-ups</text>
+  </g>
+  <g stroke="#0a6ed1" stroke-width="2" marker-end="url(#a)" fill="none">
+    <path d="M170 150 H213"/><path d="M365 150 H408"/><path d="M560 150 H603"/><path d="M755 150 H798"/>
+    <path d="M485 190 V223"/><path d="M485 75 V108"/>
+  </g>
+</svg>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SF Learning Hub</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <!-- ===== Shell bar (top navigation, portal style) ===== -->
+  <header class="shellbar">
+    <a class="brand" href="#/">
+      <span class="logo">NP</span>
+      <span class="brand-text">SF Learning Hub <small>Nimbus Peak Industries</small></span>
+    </a>
+    <div class="search">
+      <input id="searchBox" type="search" placeholder="Search articles by title or tag…" autocomplete="off">
+      <div id="searchResults" class="search-results" hidden></div>
+    </div>
+    <div class="user"><span class="avatar">JD</span><span class="user-name">Jamie Doe</span></div>
+  </header>
+
+  <div class="layout">
+    <!-- ===== Left navigation: the 10 directories ===== -->
+    <nav class="sidenav" id="sidenav" aria-label="Directories"></nav>
+
+    <!-- ===== Main content (home tiles / article list / article) ===== -->
+    <main id="content" class="content"></main>
+  </div>
+
+  <!-- ===== Chat widget ===== -->
+  <button id="chatLauncher" class="chat-launcher" aria-label="Open Hub Assistant">
+    <span>💬</span> Ask Hub Assistant
+  </button>
+
+  <section id="chatPanel" class="chat-panel" hidden aria-label="Hub Assistant chat">
+    <div class="chat-header">
+      <div>
+        <strong>Hub Assistant</strong>
+        <div class="chat-sub">Answers from the knowledge base · Llama 3.1 + RAG</div>
+      </div>
+      <div class="chat-actions">
+        <button id="chatReset" title="New conversation (clears memory)">↺</button>
+        <button id="chatClose" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="chat-filter">
+      <label for="dirFilter">Search in</label>
+      <select id="dirFilter"><option value="">All directories</option></select>
+    </div>
+    <div id="chatMessages" class="chat-messages"></div>
+    <div id="suggestions" class="suggestions"></div>
+    <form id="chatForm" class="chat-input">
+      <input id="chatInput" type="text" placeholder="Ask about payroll, leave, benefits…" autocomplete="off" required>
+      <button type="submit" id="chatSend">Send</button>
+    </form>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
